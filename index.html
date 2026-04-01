@@ -1,0 +1,1645 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta http-equiv="Content-Security-Policy" content="
+        default-src 'self';
+        base-uri 'self';
+        object-src 'none';
+        frame-ancestors 'none';
+        form-action 'self' https://script.google.com https://script.googleusercontent.com;
+        frame-src 'self' https://script.google.com https://script.googleusercontent.com;
+        connect-src 'self' https://script.google.com https://script.googleusercontent.com https://api.exchangerate-api.com https://open.er-api.com;
+        img-src 'self' data: blob: https://*.basemaps.cartocdn.com https://unpkg.com https://a.tile.openstreetmap.org https://b.tile.openstreetmap.org https://c.tile.openstreetmap.org;
+        font-src 'self' https://fonts.gstatic.com https://cdnjs.cloudflare.com;
+        style-src 'self' 'unsafe-inline' https://cdn.tailwindcss.com https://unpkg.com https://fonts.googleapis.com https://cdnjs.cloudflare.com;
+        script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.tailwindcss.com https://unpkg.com https://cdnjs.cloudflare.com;
+    ">
+    <meta name="referrer" content="strict-origin-when-cross-origin">
+
+    <meta name="apple-mobile-web-app-title" content="Hong Kong 2026">
+    <meta name="application-name" content="Hong Kong 2026">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="theme-color" content="#ECEDEA">
+    <link rel="manifest" href="./manifest.webmanifest?v=hk-mobile-fix-2">
+    <title>Hong Kong 2026</title>
+
+    <link rel="apple-touch-icon" href="./icon.svg?v=hk-mobile-fix-2">
+    <link rel="icon" type="image/svg+xml" href="./icon.svg?v=hk-mobile-fix-2">
+
+    <script>
+        window.tailwind = {
+            config: {
+                theme: {
+                    extend: {
+                        fontFamily: {
+                            sans: ['Avenir Next', '-apple-system', 'SF Pro Display', 'Segoe UI', 'Noto Sans TC', 'sans-serif'],
+                            display: ['Avenir Next', '-apple-system', 'SF Pro Display', 'Segoe UI', 'Noto Sans TC', 'sans-serif'],
+                            hand: ['Nanum Pen Script', 'cursive'],
+                            script: ['Caveat', 'Nanum Pen Script', 'cursive'],
+                        },
+                        colors: {
+                            'm-bg': '#ECEDEA', 'm-card': '#F4F5F2',
+                            'typo-label': '#B6B8B3',
+                            'typo-title': '#2E2E2E',
+                            'typo-accent': '#C9A6A1',
+                            'm-text': '#484846', 'm-sub': '#757573', 'm-border': 'rgba(200,204,199,0.3)',
+                            's-pin': '#C8A7A1', 's-alert': '#B0726B', 's-warn': '#C9B56A', 's-green': '#8FA39D', 's-blue': '#8E9AAF', 's-sand': '#D6C0B3',
+                        },
+                        letterSpacing: { 'context': '0.12em', 'calm': '0.03em' },
+                        boxShadow: {
+                            'ios-card': '0 8px 24px -6px rgba(0, 0, 0, 0.04)',
+                            'ios-float': '0 20px 40px -12px rgba(47, 47, 45, 0.08)',
+                            'ios-sheet': '0 -12px 30px rgba(0, 0, 0, 0.06)',
+                        },
+                        spacing: {
+                            'safe-top': 'env(safe-area-inset-top)', 'safe-bottom': 'env(safe-area-inset-bottom)',
+                        }
+                    }
+                }
+            }
+        };
+    </script>
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <script src="https://unpkg.com/vue@3.3.4/dist/vue.global.prod.js" crossorigin="anonymous"></script>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="anonymous" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin="anonymous"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" crossorigin="anonymous">
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Nanum+Pen+Script&family=Caveat:wght@600;700&display=swap" rel="stylesheet">
+
+    <style>
+        :root { -webkit-tap-highlight-color: transparent; }
+        body { background-color: #ECEDEA; color: #2E2E2E; -webkit-font-smoothing: antialiased; overscroll-behavior: none; }
+        .no-select { user-select: none; -webkit-user-select: none; }
+        .hide-scroll::-webkit-scrollbar { display: none; }
+        .hide-scroll { -ms-overflow-style: none; scrollbar-width: none; }
+
+        .glass-header {
+            background: linear-gradient(180deg, rgba(244,245,242,0.88) 0%, rgba(244,245,242,0.74) 100%);
+            backdrop-filter: blur(30px) saturate(148%);
+            -webkit-backdrop-filter: blur(30px) saturate(148%);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.38);
+            box-shadow: 0 12px 28px -24px rgba(47,47,45,0.1);
+        }
+        .header-toolbar {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.55rem;
+            padding: 0.45rem;
+            border-radius: 9999px;
+            background: linear-gradient(180deg, rgba(255,255,255,0.56) 0%, rgba(244,245,242,0.42) 100%);
+            border: 1px solid rgba(255,255,255,0.72);
+            box-shadow: inset 0 1px 0 rgba(255,255,255,0.58), 0 18px 34px -26px rgba(47,47,45,0.16);
+            backdrop-filter: blur(20px) saturate(150%);
+            -webkit-backdrop-filter: blur(20px) saturate(150%);
+        }
+        .header-title-block {
+            min-width: 0;
+            flex: 1;
+        }
+        .header-main-row {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 1rem;
+        }
+        .header-mobile-top {
+            display: flex;
+            flex-direction: column;
+            gap: 0.12rem;
+        }
+        .header-heading-row {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 0.02rem;
+            min-width: 0;
+            flex-wrap: nowrap;
+        }
+        .header-title-kicker {
+            font-size: 0.62rem;
+            font-family: 'Avenir Next', -apple-system, 'SF Pro Display', sans-serif;
+            font-weight: 600;
+            letter-spacing: 0.18em;
+            color: #bcc0ba;
+            text-transform: uppercase;
+        }
+        .header-title-main {
+            font-family: 'Avenir Next', 'SF Pro Display', 'Segoe UI', sans-serif;
+            font-size: clamp(1.58rem, 4.6vw, 2.02rem);
+            line-height: 0.9;
+            letter-spacing: -0.05em;
+            font-weight: 650;
+            color: #2f3133;
+        }
+        .header-title-year {
+            font-family: 'Avenir Next', -apple-system, 'SF Pro Display', sans-serif;
+            font-size: 1.66rem;
+            line-height: 0.94;
+            letter-spacing: 0;
+            font-weight: 650;
+            color: #555551;
+        }
+        .header-icon-button {
+            width: 2.6rem;
+            height: 2.6rem;
+            border-radius: 9999px;
+            background: linear-gradient(180deg, rgba(255,255,255,0.96) 0%, rgba(248,248,245,0.88) 100%);
+            border: 1px solid rgba(255,255,255,0.96);
+            box-shadow: inset 0 1px 0 rgba(255,255,255,0.94), 0 12px 24px -18px rgba(47,47,45,0.18);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            color: #5e605d;
+            transition: transform 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
+        }
+        .header-icon-button:hover {
+            color: #2E2E2E;
+            box-shadow: inset 0 1px 0 rgba(255,255,255,0.96), 0 16px 28px -20px rgba(47,47,45,0.24);
+        }
+        .header-icon-button:active {
+            transform: scale(0.95);
+        }
+        .header-icon-glyph {
+            font-size: 0.88rem;
+        }
+        .header-notes-label {
+            letter-spacing: 0.01em;
+        }
+        .notes-button {
+            min-height: 2.6rem;
+            background: linear-gradient(180deg, rgba(255,255,255,0.99) 0%, rgba(247,247,244,0.95) 100%);
+            border: 1px solid rgba(255,255,255,0.94);
+            box-shadow: inset 0 1px 0 rgba(255,255,255,0.92), 0 14px 28px -20px rgba(47,47,45,0.2);
+        }
+
+        .modal-tab {
+            padding: 0.5rem 1rem;
+            font-size: 0.75rem;
+            font-weight: 700;
+            color: #757573;
+            border-bottom: 2px solid transparent;
+            transition: color 0.2s, border-color 0.2s;
+            cursor: pointer;
+        }
+        .modal-tab.active {
+            color: #2E2E2E;
+            border-bottom-color: #C9A6A1;
+        }
+
+        .segment-pill-active {
+            background: linear-gradient(180deg, rgba(255,255,255,1) 0%, rgba(246,247,244,0.96) 100%);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.78);
+            color: #2E2E2E;
+            box-shadow: 0 14px 26px -22px rgba(47,47,45,0.14);
+        }
+        .segment-pill-inactive {
+            background: transparent;
+            color: #757573;
+            border: 1px solid transparent;
+        }
+        .day-tab {
+            min-width: 4.65rem;
+            padding: 0.8rem 1.2rem;
+            border-radius: 9999px;
+            font-size: 0.96rem;
+            font-weight: 700;
+            letter-spacing: -0.01em;
+            line-height: 1;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .day-tab-row {
+            gap: 0.7rem;
+            padding-top: 0.2rem;
+            padding-bottom: 1.15rem;
+        }
+        .meal-card {
+            background: linear-gradient(180deg, rgba(255,255,255,0.92) 0%, rgba(255,255,255,0.76) 100%);
+            border: 1px solid rgba(255,255,255,0.92);
+            box-shadow: 0 20px 34px -26px rgba(47,47,45,0.12);
+        }
+        .meal-icon {
+            width: 2.5rem;
+            height: 2.5rem;
+            border-radius: 9999px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: inset 0 1px 0 rgba(255,255,255,0.65);
+        }
+        .timeline-card {
+            background: linear-gradient(180deg, rgba(255,255,255,0.99) 0%, rgba(255,255,255,0.94) 100%);
+            border: 1px solid rgba(255,255,255,0.92);
+            box-shadow: 0 22px 40px -28px rgba(47,47,45,0.16);
+        }
+        .timeline-card:hover {
+            box-shadow: 0 24px 44px -30px rgba(47,47,45,0.18);
+        }
+        .timeline-note-box {
+            background: linear-gradient(180deg, rgba(244,245,242,0.58) 0%, rgba(244,245,242,0.42) 100%);
+            border: 1px solid rgba(214,216,212,0.88);
+            box-shadow: inset 0 1px 0 rgba(255,255,255,0.7);
+        }
+        .leaflet-tile-pane { filter: grayscale(0.2) sepia(0.05) contrast(0.95) brightness(1.02); }
+        .custom-marker-pin { width: 32px; height: 32px; border-radius: 50% 50% 50% 0; background: #C8A7A1; position: absolute; transform: rotate(-45deg); left: 50%; top: 50%; margin: -15px 0 0 -15px; box-shadow: 0 5px 14px rgba(182, 106, 99, 0.25); border: 2px solid #F4F5F2; transition: all 0.4s cubic-bezier(0.2, 1, 0.4, 1); }
+        .custom-marker-pin::after { content: ''; width: 8px; height: 8px; margin: 10px 0 0 10px; background: rgba(244, 245, 242, 0.9); position: absolute; border-radius: 50%; }
+        .leaflet-marker-icon.active .custom-marker-pin { transform: rotate(-45deg) scale(1.18) translateY(-4px); background: #2E2E2E !important; border-color: #ECEDEA; }
+        .timeline-line { background: linear-gradient(to bottom, rgba(186,205,245,0.14) 0%, rgba(171,196,244,0.78) 100%); }
+        .timeline-node {
+            background: rgba(246, 250, 255, 0.98);
+            border-color: rgba(142, 173, 238, 0.9);
+            box-shadow: 0 0 0 5px rgba(236, 244, 255, 0.92);
+        }
+        .timeline-node.is-active {
+            transform: scale(1.14);
+            background: rgba(255,255,255,0.98);
+            border-color: rgba(100, 146, 235, 1);
+            box-shadow: 0 0 0 6px rgba(229, 239, 255, 0.96), 0 10px 20px -16px rgba(100, 146, 235, 0.42);
+        }
+        .notebook-modal { background-color: #F4F5F2; background-image: linear-gradient(#E5E7E4 1px, transparent 1px); background-size: 100% 2.2rem; }
+        .notebook-textarea { background: transparent; width: 100%; height: 100%; border: none; outline: none; resize: none; line-height: 2.2rem; font-family: 'Noto Sans TC', sans-serif; font-size: 1.05rem; color: #484846; padding-top: 0.2rem; }
+        .sync-input { background: #F4F5F2; border: 1px solid #D6D8D4; padding: 10px 14px; border-radius: 12px; font-family: 'Inter', sans-serif; font-size: 14px; color: #2E2E2E; width: 100%; outline: none; transition: border-color 0.2s; }
+        .sync-input:focus { border-color: #C9A6A1; }
+        .save-indicator-enter-active, .save-indicator-leave-active { transition: opacity 0.3s; }
+        .save-indicator-enter-from, .save-indicator-leave-to { opacity: 0; }
+
+        @keyframes fade-in-up { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+        .animate-fade-in { animation: fade-in-up 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) forwards; }
+        .slide-up-enter-active, .slide-up-leave-active { transition: opacity 0.3s ease, transform 0.3s ease; }
+        .slide-up-enter-from, .slide-up-leave-to { opacity: 0; transform: translateY(20px); }
+        .rate-card-button {
+            background: linear-gradient(180deg, rgba(143, 163, 157, 0.22) 0%, rgba(143, 163, 157, 0.1) 100%);
+            border: 1px solid rgba(143, 163, 157, 0.16);
+            box-shadow: inset 0 1px 0 rgba(255,255,255,0.35);
+        }
+        .rate-summary-card {
+            background: linear-gradient(180deg, rgba(255, 255, 255, 0.82) 0%, rgba(255, 255, 255, 0.62) 100%);
+            border: 1px solid rgba(255, 255, 255, 0.88);
+            min-height: 122px;
+            min-width: 0;
+        }
+        .rate-toggle-pill {
+            background: rgba(47, 47, 45, 0.06);
+            border: 1px solid rgba(47, 47, 45, 0.06);
+        }
+        .rate-calc-input {
+            background: rgba(255, 255, 255, 0.72);
+            border: 1px solid rgba(255, 255, 255, 0.72);
+            box-shadow: 0 8px 24px -12px rgba(47, 47, 45, 0.08);
+        }
+        .rate-calc-input input::-webkit-outer-spin-button,
+        .rate-calc-input input::-webkit-inner-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        .rate-calc-input input[type=number] {
+            -moz-appearance: textfield;
+            appearance: textfield;
+        }
+        .rate-calc-input.is-active {
+            border-color: rgba(143, 163, 157, 0.4);
+            box-shadow: 0 14px 32px -18px rgba(47, 47, 45, 0.16);
+        }
+        .rate-primary-button {
+            background: linear-gradient(180deg, rgba(255,255,255,0.96) 0%, rgba(244,245,242,0.96) 100%);
+            border: 1px solid rgba(214, 216, 212, 0.9);
+            box-shadow: 0 12px 24px -18px rgba(47, 47, 45, 0.18);
+        }
+        .rate-big-number {
+            font-size: clamp(2rem, 8vw, 2.5rem);
+            line-height: 1;
+            letter-spacing: -0.05em;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: clip;
+        }
+        .day-meta-shell {
+            background: linear-gradient(180deg, rgba(255,255,255,0.8) 0%, rgba(255,255,255,0.66) 100%);
+            border: 1px solid rgba(255,255,255,0.92);
+            box-shadow: 0 20px 34px -26px rgba(47,47,45,0.12);
+        }
+        .day-meta-header {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 1rem;
+        }
+        .day-meta-title-row {
+            display: flex;
+            align-items: baseline;
+            gap: 0.7rem;
+            margin-bottom: 0.62rem;
+            flex-wrap: wrap;
+        }
+        .day-meta-title-group {
+            display: flex;
+            align-items: baseline;
+            gap: 0.75rem;
+            min-width: 0;
+            flex-wrap: wrap;
+        }
+        .day-meta-title-date {
+            font-size: 1.82rem;
+            font-weight: 500;
+            line-height: 1;
+            letter-spacing: -0.03em;
+            color: #2E2E2E;
+        }
+        .day-meta-title-sub {
+            font-size: 0.95rem;
+            font-weight: 700;
+            line-height: 1.2;
+            color: #4a4a47;
+        }
+        .day-meta-summary {
+            font-size: 1rem;
+            font-weight: 600;
+            line-height: 1.64;
+            color: #484846;
+            opacity: 0.95;
+            text-wrap: balance;
+        }
+        .day-crowd-badge {
+            background: rgba(240, 243, 240, 0.96);
+            border: 1px solid rgba(205, 212, 208, 0.95);
+            color: #6c7671;
+            flex-shrink: 0;
+            box-shadow: inset 0 1px 0 rgba(255,255,255,0.86);
+            padding: 0.42rem 0.82rem;
+            font-size: 10px;
+            letter-spacing: 0.02em;
+        }
+        @media (min-width: 768px) {
+            .glass-header {
+                padding-left: 1.75rem;
+                padding-right: 1.75rem;
+            }
+            .header-title-main {
+                font-size: 1.96rem;
+                letter-spacing: -0.045em;
+            }
+            .header-title-year {
+                font-size: 1.76rem;
+                transform: translateY(0);
+            }
+            .header-toolbar {
+                margin-left: 1.5rem;
+            }
+            .day-meta-shell {
+                padding: 1.45rem 1.5rem;
+            }
+            .day-meta-header {
+                align-items: center;
+            }
+            .day-meta-title-row {
+                justify-content: space-between;
+                align-items: center;
+                margin-bottom: 0.55rem;
+            }
+            .day-meta-title-group {
+                gap: 0.65rem;
+            }
+            .day-meta-summary {
+                max-width: 34rem;
+                font-size: 0.98rem;
+                line-height: 1.62;
+            }
+            .day-crowd-badge {
+                padding: 0.46rem 0.82rem;
+                font-size: 10px;
+                letter-spacing: 0.04em;
+            }
+        }
+        .notice-panel {
+            background: linear-gradient(180deg, rgba(244,240,235,0.52) 0%, rgba(255,255,255,0.82) 100%);
+            border: 1px solid rgba(222,214,206,0.62);
+            box-shadow: 0 20px 34px -30px rgba(47,47,45,0.1);
+        }
+        .notice-body {
+            background: rgba(255,255,255,0.68);
+            border: 1px solid rgba(255,255,255,0.9);
+            box-shadow: inset 0 1px 0 rgba(255,255,255,0.8);
+        }
+        .notice-stack {
+            display: flex;
+            flex-direction: column;
+            gap: 0.9rem;
+        }
+        .notice-section-card {
+            background: rgba(255,255,255,0.84);
+            border: 1px solid rgba(255,255,255,0.96);
+            border-radius: 1.35rem;
+            padding: 1.05rem 1.12rem;
+            box-shadow: 0 14px 24px -20px rgba(47,47,45,0.08);
+        }
+        .notice-section-title {
+            font-size: 0.72rem;
+            line-height: 1.2;
+            font-weight: 800;
+            letter-spacing: 0.16em;
+            text-transform: uppercase;
+            color: #ba857d;
+            margin-bottom: 0.6rem;
+        }
+        .notice-line {
+            font-size: 0.8rem;
+            line-height: 1.8;
+            color: #484846;
+        }
+        .notice-line + .notice-line {
+            margin-top: 0.18rem;
+        }
+        .notice-schedule-line {
+            display: grid;
+            grid-template-columns: 3.35rem 1fr;
+            gap: 0.55rem;
+            align-items: start;
+        }
+        .notice-schedule-time {
+            font-family: 'Inter', sans-serif;
+            font-weight: 800;
+            font-size: 0.74rem;
+            letter-spacing: 0.02em;
+            color: #2E2E2E;
+            background: rgba(236, 237, 234, 0.95);
+            border: 1px solid rgba(214,216,212,0.95);
+            border-radius: 9999px;
+            padding: 0.18rem 0.45rem;
+            text-align: center;
+        }
+        .notice-decision-line {
+            color: #5c6b66;
+            font-weight: 700;
+        }
+        .notice-divider-line {
+            margin: 0.45rem 0;
+            height: 1px;
+            background: linear-gradient(90deg, rgba(201,166,161,0.15), rgba(201,166,161,0.4), rgba(201,166,161,0.15));
+        }
+        .event-time-chip {
+            background: rgba(240, 240, 236, 0.98);
+            border: 1px solid rgba(214,216,212,0.98);
+            box-shadow: inset 0 1px 0 rgba(255,255,255,0.9);
+        }
+        .event-category-chip {
+            box-shadow: 0 8px 16px -14px rgba(47,47,45,0.12);
+        }
+        .copy-button-soft {
+            background: linear-gradient(180deg, rgba(247,248,245,0.96) 0%, rgba(244,245,242,0.8) 100%);
+            border: 1px solid rgba(228,229,225,0.98);
+            box-shadow: 0 8px 14px -14px rgba(47,47,45,0.1);
+        }
+        .timeline-location {
+            text-wrap: balance;
+        }
+        .meal-label {
+            font-size: 9px;
+            color: #666865;
+            text-transform: uppercase;
+            font-weight: 800;
+            letter-spacing: 0.24em;
+            margin-bottom: 0.48rem;
+        }
+        .meal-underline {
+            width: 2.25rem;
+            height: 1.5px;
+            margin: 0.48rem auto 0;
+            border-radius: 9999px;
+            background: rgba(86, 86, 84, 0.65);
+        }
+        .meal-value {
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+            line-height: 1.48;
+            min-height: 2.5em;
+        }
+        @media (max-width: 640px) {
+            .glass-header {
+                padding-left: 1.25rem;
+                padding-right: 1.25rem;
+            }
+            .header-main-row {
+                align-items: flex-start;
+                gap: 0.62rem;
+            }
+            .header-mobile-top {
+                gap: 0.08rem;
+            }
+            .header-title-block {
+                flex: 1 1 auto;
+                width: auto;
+                min-width: 0;
+            }
+            .header-toolbar {
+                gap: 0.2rem;
+                padding: 0.18rem 0.2rem;
+                align-self: flex-start;
+                margin-left: auto;
+                justify-content: flex-end;
+                flex-shrink: 0;
+                box-shadow: inset 0 1px 0 rgba(255,255,255,0.46), 0 12px 20px -18px rgba(47,47,45,0.12);
+            }
+            .header-icon-button {
+                width: 1.88rem;
+                height: 1.88rem;
+            }
+            .header-icon-glyph {
+                font-size: 0.66rem;
+            }
+            .notes-button {
+                min-height: 1.88rem;
+                padding-left: 0.56rem;
+                padding-right: 0.66rem;
+            }
+            .header-title-main {
+                font-size: 1.28rem;
+                line-height: 0.88;
+                letter-spacing: -0.045em;
+                max-width: none;
+            }
+            .header-title-year {
+                font-size: 1.1rem;
+                transform: translateY(0);
+            }
+            .header-notes-label {
+                font-size: 0.6rem;
+            }
+            .header-heading-row {
+                gap: 0.02rem;
+                align-items: flex-start;
+                flex-wrap: nowrap;
+            }
+            .header-title-kicker {
+                margin-bottom: 0.04rem;
+                font-size: 0.44rem;
+                letter-spacing: 0.14em;
+            }
+            .header-title-block {
+                padding-top: 0.04rem;
+            }
+            .day-tab-row {
+                padding-top: 0.05rem;
+                padding-bottom: 0.82rem;
+            }
+            .day-meta-shell {
+                padding: 1.05rem 1.02rem;
+                border-radius: 1.55rem;
+            }
+            .day-meta-header {
+                flex-direction: column;
+                gap: 0.72rem;
+            }
+            .day-meta-title-row {
+                gap: 0.38rem 0.6rem;
+                margin-bottom: 0.62rem;
+                align-items: center;
+            }
+            .day-meta-title-group {
+                gap: 0.36rem 0.56rem;
+            }
+            .day-meta-title-date {
+                font-size: 1.5rem;
+            }
+            .day-meta-title-sub {
+                font-size: 0.86rem;
+            }
+            .day-meta-summary {
+                font-size: 0.88rem;
+                line-height: 1.5;
+                text-wrap: pretty;
+            }
+            .day-crowd-badge {
+                align-self: flex-start;
+                font-size: 9px;
+                padding: 0.34rem 0.6rem;
+            }
+            .day-tab {
+                min-width: 4.1rem;
+                padding: 0.7rem 0.96rem;
+                font-size: 0.86rem;
+            }
+        }
+
+        #map { position: absolute; top: 0; left: 0; right: 0; bottom: 0; z-index: 0; }
+    </style>
+</head>
+<body class="h-[100dvh] w-full overflow-hidden bg-m-bg">
+
+    <div id="app" class="w-full h-full flex flex-col-reverse md:flex-row relative">
+        <div class="w-full h-[65%] md:h-full md:w-[480px] lg:w-[550px] flex flex-col bg-m-card relative z-20 shadow-ios-sheet md:shadow-2xl rounded-t-[2.5rem] md:rounded-none overflow-hidden transition-all duration-300">
+            <div class="w-full flex justify-center pt-3 pb-2 md:hidden bg-m-card/90 backdrop-blur-sm z-50 no-select"><div class="w-10 h-1 bg-m-border rounded-full"></div></div>
+
+            <div class="glass-header px-6 flex-none z-40 pt-safe-top no-select">
+                <div class="pt-2 md:pt-6 mb-4 md:mb-5">
+                    <div class="header-main-row">
+                        <div class="header-title-block flex flex-col min-w-0">
+                            <div class="header-mobile-top">
+                                <div class="header-heading-row">
+                                    <span class="header-title-year leading-none whitespace-nowrap">
+                                        {{ currentTripId?.split('_')[1] || '2026' }}
+                                    </span>
+                                    <h1 class="header-title-main text-typo-title md:max-w-none">
+                                        {{ currentTripDisplayName }}
+                                    </h1>
+                                    <div class="header-title-kicker mb-1">
+                                        {{ currentTripTitle || 'HONG KONG TRAVEL GUIDE' }}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="header-toolbar mb-0.5 flex-none self-stretch md:self-auto">
+                            <button type="button" aria-label="Reset Map" @click="resetMap" class="header-icon-button"><i class="fa-regular fa-compass header-icon-glyph"></i></button>
+                            <button type="button" aria-label="Open Rates" @click="showRates = true" class="header-icon-button"><i class="fa-regular fa-credit-card header-icon-glyph"></i></button>
+                            <button type="button" aria-label="Settings" @click="showSync = true" class="header-icon-button"><i class="fa-solid fa-sliders header-icon-glyph"></i></button>
+                            <button ref="openNoteBtn" type="button" aria-label="Open Notes" @click="openNotebook" class="notes-button flex items-center gap-2 px-4 py-2.5 rounded-full active:scale-95 transition-transform"><i class="fa-regular fa-note-sticky text-typo-title text-xs"></i><span class="header-notes-label text-xs font-bold text-typo-title tracking-wide">Notes</span></button>
+                        </div>
+                    </div>
+                </div>
+                <div class="day-tab-row flex overflow-x-auto hide-scroll snap-x -mx-6 px-6 items-center">
+                    <button type="button" v-for="(day, index) in schedule" :key="index" @click="selectDay(index)" :ref="(el) => { if(el) dayRefs[index] = el }" class="day-tab snap-start flex-shrink-0 transition-all duration-300" :class="currentDayIndex === index ? 'segment-pill-active scale-[1.01]' : 'segment-pill-inactive'">Day {{ index + 1 }}</button>
+                </div>
+            </div>
+
+            <div ref="timelineContainerRef" id="timeline-container" class="flex-1 overflow-y-auto hide-scroll p-6 pb-24 bg-m-card relative">
+                <div v-if="initLoading" class="absolute inset-0 flex items-center justify-center z-50 bg-m-card/80 backdrop-blur-sm">
+                    <div class="text-center">
+                        <i class="fa-solid fa-cloud-arrow-down text-2xl text-typo-accent mb-2 animate-bounce"></i>
+                        <div class="text-xs font-bold text-m-sub">Loading...</div>
+                    </div>
+                </div>
+
+                <div v-if="currentDay" class="mb-10 animate-fade-in">
+                    <div class="day-meta-shell rounded-[1.9rem] p-5 mb-5">
+                        <div class="day-meta-header">
+                            <div class="min-w-0">
+                                <div class="day-meta-title-row">
+                                    <div class="day-meta-title-group">
+                                        <h2 class="day-meta-title-date">{{ currentDay.date?.split(' ')[0] }}</h2>
+                                        <span class="day-meta-title-sub">{{ currentDay.date?.split(' ').slice(1).join(' ') }}</span>
+                                    </div>
+                                    <div v-if="extractCrowdBadge(currentDay.title)" class="day-crowd-badge px-3 py-1.5 rounded-full text-[11px] font-bold tracking-wide whitespace-nowrap">
+                                        {{ extractCrowdBadge(currentDay.title) }}
+                                    </div>
+                                </div>
+                                <p class="day-meta-summary">{{ cleanDayTitle(currentDay.title) }}</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-3 gap-3 mb-7 no-select">
+                        <div @click="openMealMap('lunch')" class="meal-card p-4 rounded-[1.65rem] flex flex-col items-center justify-start gap-2 text-center cursor-pointer active:scale-95 transition-transform hover:bg-white/80 group min-h-[120px]">
+                            <div class="meal-icon bg-s-sand/18 text-s-sand text-xs flex-none group-hover:scale-110 transition-transform"><i class="fa-solid fa-utensils"></i></div>
+                            <div class="overflow-hidden w-full">
+                                <div class="meal-label">Lunch</div>
+                                <div class="meal-value text-[10px] font-bold text-m-text px-1">{{ currentDay.lunch }}</div>
+                                <div class="meal-underline"></div>
+                            </div>
+                        </div>
+                        <div @click="openMealMap('tea')" class="meal-card p-4 rounded-[1.65rem] flex flex-col items-center justify-start gap-2 text-center cursor-pointer active:scale-95 transition-transform hover:bg-white/80 group min-h-[120px]">
+                            <div class="meal-icon bg-s-warn/18 text-s-warn text-xs flex-none group-hover:scale-110 transition-transform"><i class="fa-solid fa-mug-hot"></i></div>
+                            <div class="overflow-hidden w-full">
+                                <div class="meal-label">Tea</div>
+                                <div class="meal-value text-[10px] font-bold text-m-text px-1">{{ currentDay.tea || '_______' }}</div>
+                                <div class="meal-underline"></div>
+                            </div>
+                        </div>
+                        <div @click="openMealMap('dinner')" class="meal-card p-4 rounded-[1.65rem] flex flex-col items-center justify-start gap-2 text-center cursor-pointer active:scale-95 transition-transform hover:bg-white/80 group min-h-[120px]">
+                            <div class="meal-icon bg-s-blue/18 text-s-blue text-xs flex-none group-hover:scale-110 transition-transform"><i class="fa-solid fa-moon"></i></div>
+                            <div class="overflow-hidden w-full">
+                                <div class="meal-label">Dinner</div>
+                                <div class="meal-value text-[10px] font-bold text-m-text px-1">{{ currentDay.dinner }}</div>
+                                <div class="meal-underline"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div v-if="currentDay.notice" class="notice-panel rounded-[1.9rem] p-4 mb-8">
+                        <div class="flex items-center gap-2 mb-3 px-1">
+                            <i class="fa-solid fa-circle-info text-s-alert text-sm flex-none opacity-80"></i>
+                            <div class="text-[11px] font-bold tracking-[0.18em] uppercase text-s-alert">Day Notice</div>
+                        </div>
+                        <div class="notice-body rounded-[1.45rem] p-4">
+                            <div class="notice-stack select-text" v-html="formatDayNotice(currentDay.notice)"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div v-if="displayEvents" class="relative pl-2 space-y-10">
+                    <div class="absolute left-[19px] top-4 bottom-4 w-[2px] timeline-line rounded-full opacity-50"></div>
+                    <div v-for="(event, eIndex) in displayEvents" :key="event.id" :id="'event-' + event.id" @click="focusEvent(event.id)" @keydown.enter.prevent="focusEvent(event.id)" @keydown.space.prevent="focusEvent(event.id)" tabindex="0" role="button" class="relative pl-10 group cursor-pointer active:scale-[0.99] transition-transform duration-300 rounded-[1.8rem] outline-none focus-visible:outline-none">
+                        <div class="timeline-node absolute left-0 top-7 w-[12px] h-[12px] rounded-full border-[2px] shadow-sm z-10 transition-all duration-300" :class="activeEventId === event.id ? 'is-active' : ''"></div>
+                        <div class="timeline-card p-6 rounded-[1.8rem] relative overflow-hidden transition-all duration-400 group-focus-visible:ring-2 group-focus-visible:ring-typo-title/20 group-focus-visible:ring-offset-2 group-focus-visible:ring-offset-m-card" :class="activeEventId === event.id ? 'ring-1 ring-typo-title/10 bg-white' : ''">
+                            <div class="flex justify-between items-center mb-3 no-select">
+                                <span class="event-time-chip font-mono text-[11px] font-bold text-m-sub px-2.5 py-1 rounded-lg tracking-tight">{{ event.time }}</span>
+                                <span class="event-category-chip text-[9px] font-bold px-2.5 py-1 rounded-full uppercase tracking-widest text-white/85" :class="getCategoryBadge(event.category)">{{ event.category }}</span>
+                            </div>
+                            <div class="flex justify-between items-start gap-3 mb-4">
+                                <h3 class="timeline-location text-[17px] font-medium text-typo-title leading-[1.55] tracking-calm select-text">{{ event.location }}</h3>
+                                <div class="flex gap-2">
+                                    <button type="button" @click.stop="copyText(event.location)" class="copy-button-soft flex-none w-7 h-7 rounded-full text-m-sub hover:text-typo-title flex items-center justify-center transition-colors active:bg-m-border focus:outline-none focus:ring-2 focus:ring-typo-title/20"><i class="fa-regular fa-copy text-xs"></i></button>
+                                </div>
+                            </div>
+                            <div v-if="event.note" class="timeline-note-box text-[13.5px] text-m-text leading-[1.85] p-4 rounded-xl select-text" v-html="formatNote(event.note)"></div>
+                            <div v-if="event.tags" class="mt-4 flex flex-wrap gap-2 no-select"><span v-for="tag in event.tags" class="text-[10px] px-2.5 py-1 rounded-md font-bold tracking-wide" :class="getTagStyle(tag)">#{{ tag }}</span></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="w-full flex-1 relative z-0 md:z-auto bg-m-bg overflow-hidden relative">
+            <div id="map"></div>
+            <div v-if="mapError" class="absolute inset-0 z-50 flex flex-col items-center justify-center bg-m-bg/90 p-6 text-center animate-fade-in">
+                <i class="fa-solid fa-map-location-dot text-4xl text-m-sub mb-4"></i>
+                <p class="text-m-text font-bold mb-2">Map Unavailable</p>
+                <button @click="retryMap" class="px-4 py-2 bg-typo-title text-white rounded-lg text-xs font-bold hover:opacity-90 transition-opacity">Retry</button>
+            </div>
+            <div class="absolute bottom-8 right-8 z-[500] bg-white/70 backdrop-blur-md px-5 py-4 rounded-3xl shadow-ios-float hidden md:block border border-white/40 no-select">
+                <div class="text-[9px] font-bold text-typo-label uppercase mb-3 tracking-[0.2em]">Map Index</div>
+                <div class="space-y-2.5"><div v-for="(config, key) in mapLegendItems" :key="key" class="flex items-center gap-3 text-xs font-bold text-m-text"><span class="w-2.5 h-2.5 rounded-full shadow-sm" :style="{ backgroundColor: config.color }"></span> {{ config.label }}</div></div>
+            </div>
+        </div>
+
+        <transition name="slide-up">
+            <div v-if="showNotebook" class="fixed inset-0 z-[2000] flex items-end md:items-center justify-center bg-typo-title/15 backdrop-blur-[2px] notebook-overlay" @click.self="closeNotebook" role="dialog" aria-modal="true">
+                <div class="bg-m-card w-full md:w-[600px] h-[85vh] md:h-[70vh] rounded-t-[2.5rem] md:rounded-[2.5rem] shadow-2xl flex flex-col overflow-hidden ring-1 ring-white/50 notebook-modal-container" @keydown.tab.prevent="trapFocus">
+                    <div class="px-6 py-5 bg-m-card border-b border-m-border flex justify-between items-center flex-none">
+                        <div class="flex items-center gap-2"><i class="fa-solid fa-pen-nib text-typo-title"></i><span class="font-bold text-typo-title text-lg">Trip Notes</span></div>
+                        <div class="flex items-center gap-4">
+                            <transition name="save-indicator"><span v-if="saveStatus === 'Saved'" class="text-[10px] font-bold text-s-green uppercase tracking-wider bg-s-green/10 px-2 py-1 rounded-md"><i class="fa-solid fa-check mr-1"></i>Saved</span></transition>
+                            <button ref="closeNoteBtn" type="button" aria-label="Close Notes" @click="closeNotebook" class="w-9 h-9 rounded-full bg-black/5 flex items-center justify-center text-m-text hover:bg-black/10 transition-colors focus:outline-none focus:ring-2 focus:ring-typo-title/20"><i class="fa-solid fa-xmark"></i></button>
+                        </div>
+                    </div>
+                    <div class="flex-1 notebook-modal p-8 overflow-y-auto"><textarea ref="noteTextarea" v-model="userNotes" @input="saveNotes" class="notebook-textarea" placeholder="Type here..."></textarea></div>
+                </div>
+            </div>
+        </transition>
+
+        <transition name="slide-up">
+            <div v-if="showSync" class="fixed inset-0 z-[2000] flex items-center justify-center bg-typo-title/20 backdrop-blur-sm" @click.self="showSync = false">
+                <div class="bg-white w-[90%] max-w-[420px] rounded-[2rem] shadow-2xl p-6 animate-fade-in border border-white/50 max-h-[85vh] flex flex-col">
+                    <div class="flex justify-between items-center mb-4 flex-none">
+                        <div class="flex items-center gap-2"><i class="fa-solid fa-gear text-typo-title"></i><span class="text-xl font-bold text-typo-title">設定</span></div>
+                        <button @click="showSync = false" class="w-8 h-8 rounded-full bg-m-bg flex items-center justify-center text-m-sub hover:text-typo-title"><i class="fa-solid fa-xmark"></i></button>
+                    </div>
+
+                    <div class="flex-1 overflow-y-auto hide-scroll space-y-6">
+                        <div>
+                            <div class="bg-m-card p-5 rounded-2xl border border-m-border mb-6">
+                                <div class="bg-white rounded-2xl border border-m-border px-4 py-3 mb-4">
+                                    <div class="text-[10px] font-bold text-typo-label uppercase tracking-widest mb-2">目前行程</div>
+                                    <div class="text-base font-bold text-typo-title truncate">{{ currentTripTitle }}</div>
+                                    <div class="text-xs font-mono text-m-sub mt-1">{{ activeTripId || '尚未設定' }}</div>
+                                </div>
+                                <div class="mb-4">
+                                    <div class="text-sm font-bold text-m-sub mb-1">地圖區域</div>
+                                    <select v-model="countrySetting" class="sync-input">
+                                        <option value="HK">香港（Google Maps）</option>
+                                        <option value="GLOBAL">全球（Google Maps）</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </transition>
+
+        <transition name="slide-up">
+            <div v-if="showRates" class="fixed inset-0 z-[2000] flex items-center justify-center bg-typo-title/20 backdrop-blur-sm" @click.self="showRates = false">
+                <div class="bg-white w-[92%] max-w-[430px] rounded-[2.15rem] shadow-2xl px-5 pt-5 pb-4 animate-fade-in border border-white/50">
+                    <div class="flex justify-between items-center mb-4">
+                        <div class="flex items-center gap-2">
+                            <i class="fa-solid fa-coins text-typo-title"></i>
+                            <span class="text-xl font-bold text-typo-title">匯率資訊</span>
+                        </div>
+                        <button @click="showRates = false" class="w-8 h-8 rounded-full flex items-center justify-center text-m-sub hover:text-typo-title">
+                            <i class="fa-solid fa-xmark"></i>
+                        </button>
+                    </div>
+
+                    <div class="rate-card-button rounded-[1.9rem] p-4 mb-5">
+                        <div class="grid grid-cols-2 gap-3.5">
+                            <button type="button" @click="toggleRateDirection" class="min-w-0 text-left rate-summary-card rounded-[1.45rem] px-4 pt-4 pb-3.5 shadow-ios-card active:scale-[0.98] transition-transform">
+                                <div class="flex items-center justify-between mb-2">
+                                    <div class="text-[11px] font-bold text-m-sub tracking-[0.18em] uppercase">{{ rateDirectionLabel }}</div>
+                                    <span class="w-7 h-7 rounded-full rate-toggle-pill flex items-center justify-center text-m-sub text-xs">
+                                        <i class="fa-solid fa-right-left"></i>
+                                    </span>
+                                </div>
+                                <div class="rate-big-number font-semibold text-typo-title font-mono mt-6">{{ displayHkdRate }}</div>
+                            </button>
+                            <div class="min-w-0 rate-summary-card rounded-[1.45rem] px-4 pt-4 pb-3.5 shadow-ios-card">
+                                <div class="text-[11px] font-bold text-m-sub tracking-[0.18em] uppercase mb-2">USD → TWD</div>
+                                <div class="rate-big-number font-semibold text-typo-title font-mono mt-6">{{ displayUsdRate }}</div>
+                            </div>
+                        </div>
+                        <div class="mt-4 flex items-center justify-between text-[12px] text-m-sub font-medium">
+                            <div class="pr-4">{{ rateHintText }}</div>
+                            <div class="font-mono">{{ rateUpdatedLabel }}</div>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3.5 mb-5">
+                        <div class="rate-calc-input rounded-[1.45rem] px-4 pt-4 pb-3.5" :class="{ 'is-active': lastRateInput === 'hkd' }">
+                            <div class="text-[11px] font-bold text-m-sub tracking-[0.18em] uppercase mb-3">HKD</div>
+                            <input
+                                v-model="hkdInput"
+                                @input="handleHkdInput"
+                                @focus="lastRateInput = 'hkd'"
+                                inputmode="decimal"
+                                type="number"
+                                class="w-full bg-transparent text-[28px] leading-none font-semibold text-typo-title font-mono outline-none tracking-tight"
+                                placeholder="0"
+                            >
+                        </div>
+                        <div class="rate-calc-input rounded-[1.45rem] px-4 pt-4 pb-3.5" :class="{ 'is-active': lastRateInput === 'twd' }">
+                            <div class="text-[11px] font-bold text-m-sub tracking-[0.18em] uppercase mb-3">TWD</div>
+                            <input
+                                v-model="twdInput"
+                                @input="handleTwdInput"
+                                @focus="lastRateInput = 'twd'"
+                                inputmode="decimal"
+                                type="number"
+                                class="w-full bg-transparent text-[28px] leading-none font-semibold text-typo-title font-mono outline-none tracking-tight"
+                                placeholder="0"
+                            >
+                        </div>
+                    </div>
+
+                    <div class="flex">
+                        <button @click="refreshRates" class="rate-primary-button w-full py-3.5 rounded-2xl text-m-text font-bold text-sm active:scale-95 transition-transform disabled:opacity-50" :disabled="ratesLoading">
+                            <i class="fa-solid fa-rotate mr-2" :class="ratesLoading ? 'animate-spin' : ''"></i>更新匯率
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </transition>
+    </div>
+
+    <script>
+        const { createApp, ref, computed, onMounted, onUnmounted, nextTick, watch } = Vue;
+
+        const DEFAULT_GAS_API_URL = "https://script.google.com/macros/s/AKfycbxaBY-4GrXAHHDOqCW3KRTzyyVMjDVFzXOdw_0kymtOPGCPS_P8tiVtp7WjtOrMab0BOw/exec";
+
+        const CATEGORY_CONFIG = {
+            transport: { color: '#8FA39D', icon: 'bg-s-green', label: 'Transport', markerColor: '#8FA39D' },
+            food:      { color: '#D6C0B3', icon: 'bg-s-sand',  label: 'Food',      markerColor: '#D6C0B3' },
+            shopping:  { color: '#8E9AAF', icon: 'bg-s-blue',  label: 'Shopping',  markerColor: '#8E9AAF' },
+            activity:  { color: '#C8A7A1', icon: 'bg-s-pin',   label: 'Activity',  markerColor: '#C8A7A1' },
+            hotel:     { color: '#2F2F2D', icon: 'bg-typo-title', label: 'Hotel',  markerColor: '#2F2F2D' },
+            flight:    { color: '#D6C0B3', icon: 'bg-s-sand',  label: 'Flight',    markerColor: '#D6C0B3' },
+            alert:     { color: '#B0726B', icon: 'bg-s-alert', label: 'Important', markerColor: '#B0726B' },
+            default:   { color: '#757573', icon: 'bg-m-sub',   label: 'Other',     markerColor: '#8E8E8C' }
+        };
+
+        const REGEX_NEWLINE = /\n/g;
+        const REGEX_KEYWORDS = /(死線|風險|關鍵動作|Plan A|Plan B|SOP)/g;
+
+        const DEFAULT_AI_PROMPT = `請扮演資深資料工程師。分析我上傳的行程表圖片，將其轉換為符合以下規範的 JSON 格式。
+核心規則:
+1. Time: 轉為 "HH:MM" (24h)。
+2. Category: transport, food, shopping, activity, hotel, flight, alert.
+3. Map Term: 取最獨特的中英文地點名稱，香港景點優先保留原店名。
+4. Structure: 必須完全符合 App 的 SCHEDULE_DATA 結構。
+5. Country: 請在 root 屬性加入 country: 'HK'。
+輸出 JSON Array。`;
+
+        const DEFAULT_TRIP_META = {
+            dateRange: "【🎉三天兩夜最終版｜2026/07/10–2026/07/12｜住宿：城景國際 The Cityview🏨】",
+            hotel: "城景國際 - 香港中華基督教青年會｜The Cityview - Chinese YMCA of Hong Kong",
+            hotelAccess: "地址：香港九龍油麻地窩打老道 23 號（距港鐵油麻地站 A2 出口約 100 公尺）",
+            pass: "總人數：11 人（全數為成人：早班 7 人 + 晚班 4 人）｜大件行李總數：3 件 28 吋行李箱（早班 2 件 + 晚班 1 件），其餘為隨身輕裝。",
+            passNotice: "人均交通預算：約 HK$ 265（含去程 A21 巴士、市區港鐵/小輪、太平山單程纜車＋下山紅色Taxi，以及回程快線方案）。",
+            transportStrategy: "交通定調：去程搭 A21 巴士省預算；回程搭機場快線保證全團同進同出，較不受道路塞車影響。🚇✈️"
+        };
+
+        const clone = (value) => JSON.parse(JSON.stringify(value));
+
+        const DEFAULT_SCHEDULE = [
+            {
+                date: "07/10 (五) Day 1",
+                title: "晚班抵達入住日 👥 11人（當日晚班 4 人先到）",
+                lunch: "_______", lunchId: null, tea: "_______", teaId: null, dinner: "油麻地／旺角附近簡單晚餐", dinnerId: "d1-e3",
+                notice: "====== 晚班人員去程航班 ======\n高雄 → 香港｜UO133｜15:00 KHH - 16:35 HKG\n\n====== 住宿 ======\n城景國際 - 香港中華基督教青年會\nThe Cityview - Chinese YMCA of Hong Kong\n地址：香港九龍油麻地窩打老道 23 號（距港鐵油麻地站 A2 出口約 100 公尺）\n\n====== 團體配置與預算基準 ======\n總人數：11 人（全數為成人：早班 7 人 + 晚班 4 人）\n大件行李總數：3 件 28 吋行李箱（早班 2 件 + 晚班 1 件），其餘為隨身輕裝。\n人均交通預算：約 HK$ 265（含去程 A21 巴士、市區港鐵/小輪、太平山單程纜車＋下山紅色Taxi，以及回程快線方案）。\n交通定調：去程搭 A21 巴士省預算；回程搭機場快線保證全團同進同出，較不受道路塞車影響。🚇✈️",
+                events: [
+                    { id: "d1-e1", time: "16:35", location: "香港機場（晚班 4 人）", category: "flight", note: "【預計時間：16:35–18:00】\n【備註：於 T1 航廈抵達、通關、提領 1 件 28 吋行李。】\n【交通預算：於機場總站搭 A21 至「文明里」站下車，每人 HK$34.6。依飯店公告，下車步行約 2 分鐘即達飯店。】", coords: [22.3080, 113.9185] },
+                    { id: "d1-e2", time: "18:00", location: "城景國際 The Cityview（油麻地）", category: "hotel", note: "【預計時間：18:00–18:45】\n【備註：晚班 4 人登記入住、放置行李。】", coords: [22.3139, 114.1717] },
+                    { id: "d1-e3", time: "19:00", location: "油麻地／旺角附近簡單晚餐（彈性）", category: "food", note: "【預計時間：19:00–20:30】\n【備註：就近安排，全步行或搭乘 1 站港鐵。】\n【交通預算：步行免費，或港鐵約 HK$5.0（搭乘荃灣線或觀塘線直達，無需轉乘）】", coords: [22.3126, 114.1701] },
+                    { id: "d1-e4", time: "20:30", location: "晚間自由活動（飯店周邊）", category: "activity", note: "晚餐後可依體力於油麻地／旺角周邊自由活動或提早回飯店休息。", coords: [22.3126, 114.1701] }
+                ]
+            },
+            {
+                date: "07/11 (六) Day 2",
+                title: "全員主行程日：中環／上環／太平山／西營盤／尖沙咀 👥 11人",
+                lunch: "蘭芳園（中環總店）", lunchId: "d2-e3", tea: "檸檬王", teaId: "d2-e4", dinner: "坤記煲仔小菜", dinnerId: "d2-e7",
+                notice: "====== 早班人員去程航班 ======\n高雄 → 香港｜AE983｜07:35 KHH - 09:10 HKG\n\n====== 香港機場（早班 7 人） ======\n【預計時間：09:10–10:30】\n【備註：早班 7 人抵達、通關、提領 2 件 28 吋行李。】\n【交通預算：於機場總站搭 A21 至「文明里」站下車，每人 HK$34.6。依官方公告，下車步行約 2 分鐘即達飯店。】\n\n====== 城景國際 The Cityview（油麻地） ======\n【預計時間：10:30–11:20】\n【備註：早班 7 人寄放 2 件 28 吋行李；晚班 4 人於大廳會合。11:20 全團 11 人一同離開飯店。】\n\n====== Day 2 核心策略 ======\n15:30 提前往花園道纜車站移動（避開 16:00 後上山排隊高峰）。\n太平山採「纜車上山、紅色Taxi下山」策略，切勿購買來回票。\n若 15:30 提早出發，排隊時間可壓在約 40 分鐘。\n若排隊人潮過長可改搭 3 台紅色Taxi上山，車資約 HK$120–150/車，15 分鐘直達山頂。\n坤記營業時間至 22:00（最遲請於 21:30 前入座完畢）。\n\n====== 方案分流點 ======\n港鐵中環站（西營盤出發搭 2 站抵達）\nA 方案：於中環站下車出站，步行前往中環天星碼頭 7 號碼頭，再過海至尖沙咀夜遊。\nB 方案：於中環站不下車，留在車上續搭 1 站至金鐘，轉乘荃灣線返回油麻地飯店。\n適用時機：晚餐後依體力與時間狀況，由全團現場決定分流。",
+                events: [
+                    { id: "d2-e1", time: "09:10", location: "香港機場（早班 7 人）", category: "flight", note: "【預計時間：09:10–10:30】\n【備註：早班 7 人抵達、通關、提領 2 件 28 吋行李。】\n【交通預算：於機場總站搭 A21 至「文明里」站下車，每人 HK$34.6。依官方公告，下車步行約 2 分鐘即達飯店。】", coords: [22.3080, 113.9185] },
+                    { id: "d2-e2", time: "10:30", location: "城景國際 The Cityview（油麻地）", category: "hotel", note: "【預計時間：10:30–11:20】\n【備註：早班 7 人寄放 2 件 28 吋行李；晚班 4 人於大廳會合。11:20 全團 11 人一同離開飯店。】", coords: [22.3139, 114.1717] },
+                    { id: "d2-e3", time: "12:00", location: "蘭芳園（中環總店）", category: "food", note: "中環\n特色：絲襪奶茶、老字號茶餐廳\n地址：中環結志街 2 號\n【預計時間：12:00–13:30】\n【交通預算：港鐵油麻地至中環（搭乘荃灣線直達，無需轉乘），每人 HK$13.2】\n【備註：營業時間 07:30–18:00（週日公休）。店內狹窄，僅限輕裝入座。假日預估排隊 20–40 分鐘。】", coords: [22.2819, 114.1546] },
+                    { id: "d2-e4", time: "13:30", location: "檸檬王", category: "shopping", note: "上環\n特色：甘草檸檬、陳皮、蜜餞伴手禮\n地址：上環永吉街 18 號\n【預計時間：13:30–14:00】\n【交通預算：步行前往，約 8–10 分鐘，免費。】\n【備註：營業時間 10:00–18:00（週一至週日）。】", coords: [22.2869, 114.1517] },
+                    { id: "d2-e5", time: "14:00", location: "中環／上環彈性活動時段", category: "activity", note: "【預計時間：14:00–15:30】\n【備註：輕裝活動；15:30 提前往花園道纜車站移動（避開 16:00 後上山排隊高峰）。】", coords: [22.2838, 114.1548] },
+                    { id: "d2-e6", time: "16:00", location: "太平山", category: "activity", note: "【預計時間：16:00–19:30】\n【交通預算：山頂纜車「單程票」每人 HK$82】\n【備註：採「纜車上山、紅色Taxi下山」策略，切勿購買來回票。若 15:30 提早出發，排隊時間可壓在約 40 分鐘。若排隊人潮過長可改搭 3 台紅色Taxi上山，車資約 HK$120–150/車，15 分鐘直達山頂。】", coords: [22.2757, 114.1455] },
+                    { id: "d2-e7", time: "20:10", location: "坤記煲仔小菜", category: "food", note: "西營盤\n特色：煲仔飯、鍋巴焦香、在地老店\n地址：西營盤皇后大道西 263 號和益大廈地下 1 號舖\n【預計時間：20:10–21:40】\n【交通預算：由太平山頂搭 3 台紅色Taxi直達西營盤，單車約 HK$85–100/車（人均攤提約 HK$27）。】\n【備註：營業時間至 22:00（最遲請於 21:30 前入座完畢）。避開週末纜車下山排隊人潮，搭計程車保住晚餐時效。煲仔飯現煮，預留 90 分鐘用餐。用餐完畢後，全團於此作 A／B 方案分流決策。】", coords: [22.2853, 114.1396] },
+                    { id: "d2-e8", time: "21:50", location: "🚉 方案分流點：港鐵中環站（西營盤出發搭 2 站抵達）", category: "transport", note: "【說明：坤記晚餐結束後，全團先由西營盤搭港島線前往中環站。抵達中環站後，再依體力與當下時間分成 A／B 兩組。】\n【A 方案：於中環站下車出站，步行前往中環天星碼頭 7 號碼頭，搭小輪過海至尖沙咀夜遊。】\n【B 方案：於中環站不下車，直接留在車上續搭 1 站至金鐘，再轉荃灣線返回油麻地飯店。】", coords: [22.2819, 114.1577] },
+                    { id: "d2-e9", time: "21:50", location: "🅰️ A 方案｜中環碼頭（中環天星碼頭 7 號碼頭）", category: "transport", note: "【預計時間：21:50–22:15】\n【交通預算：港鐵西營盤至中環（直達）每人 HK$5.3】\n【路線指引：於「中環站」下車，由 A 出口經人行天橋步行約 8–10 分鐘抵達碼頭。】\n【備註：適合仍有體力、想保留維港夜景行程者。】", coords: [22.2871, 114.1601] },
+                    { id: "d2-e10", time: "22:15", location: "⛴️天星小輪（中環 → 尖沙咀）", category: "transport", note: "【預計時間：22:15–22:30】\n【交通預算：週末/假日上層每人 HK$6.5】\n【備註：航程約 8 分鐘。】", coords: [22.2933, 114.1687] },
+                    { id: "d2-e11", time: "22:30", location: "🌃尖沙咀夜遊（星光大道）", category: "activity", note: "【預計時間：22:30–23:15】", coords: [22.2937, 114.1751] },
+                    { id: "d2-e12", time: "23:30", location: "🏨城景國際 The Cityview（油麻地）", category: "hotel", note: "【交通預算：港鐵尖沙咀至油麻地（直達）每人 HK$5.0】", coords: [22.3139, 114.1717] },
+                    { id: "d2-e13", time: "21:50", location: "🅱️ B 方案｜港鐵（續搭 1 站至金鐘轉車）", category: "transport", note: "【預計時間：21:50–22:30】\n【交通預算：每人 HK$13.3（八達通）或 HK$15.5（單程票）】\n【路線指引：\n1. 續搭：在「中環站」無需下車，繼續搭乘港島線 1 站抵達「金鐘站」。\n2. 轉乘：於金鐘站下車，走到同層對面月台轉乘「荃灣線」（往荃灣方向）。\n3. 抵達：乘搭 3 站至「油麻地站」下車，A2 出口步行回飯店。】\n【備註：適合想省體力的人。西營盤站較深，進站請預留時間。A2 出口免過馬路，直達飯店最便捷。】", coords: [22.3139, 114.1717] }
+                ]
+            },
+            {
+                date: "07/12 (日) Day 3",
+                title: "離港日前半天：太子／旺角採買＋機場快線返程 👥 11人",
+                lunch: "金華冰廳", lunchId: "d3-e2", tea: "媽咪雞蛋仔（正宗總店）", teaId: "d3-e3", dinner: "_______", dinnerId: null,
+                notice: "====== 回程航班 ======\n香港 → 高雄｜CI936｜20:40 HKG - 22:10 KHH\n\n====== 香港機場 ======\n【主力方案：機場快線（經九龍站）】\n【交通方式】：城景國際（窩打老道23號）搭乘 3 台紅色Taxi至九龍站 → 轉機場快線往香港國際機場\n【建議集合叫車時間：17:00（建議提前使用 HKTaxi 或 Uber APP 預約 3 台車） / 上車時限：17:10 前】\n【預計抵達機場：約 18:00–18:10】\n【費用】：紅色Taxi接駁＋機快團體票（拆買 4+4+3 人），含的士合計人均約 HK$79–81\n【備註】：正常狀況可於起飛前 2 小時以上抵達，辦理華航 CI936 報到及安檢；勿拖延。（※ 交通備案與決策對比請見最下方附錄）\n\n====== 備用行程｜非主要行程 ======\n燒臘跟燒賣（店家尚未確認）\n\n興記菜館\n特色：廟街在地餐館、煲仔類／熱炒類\n地址：油麻地廟街 15 號\n【備註：營業至 00:00。作為 Day 2 晚間備用。】\n\n翠華餐廳（尖沙咀店）\n特色：港式茶餐廳、菠蘿油＋奶茶\n地址：尖沙咀加拿分道 2-2A 號\n【備註：營業時間 07:00–24:00。D2 夜間備用。】\n\n====== 附錄：回程機場交通方案對比與備案 ======\n🌟 【主線】機場快線（紅色Taxi接駁）｜人均約 HK$80｜需 17:00 集合\n• 決策核心：價格雖高於 A21，但可換取較穩定的進機場時間優勢，並降低 11 人大團因行李架客滿被迫分批的風險。\n\n⚠️ 【備案 A】城巴 A21（極致省錢）｜人均 HK$34.6｜需提早於 16:00 集合\n• 風險提示：週日傍晚大團較易遇行李架客滿，且仍需承受道路車流風險。\n\n⚠️ 【備案 B】3 台紅色Taxi直達機場（免搬運）｜人均約 HK$80–90｜需提早於 16:30 集合\n• 風險提示：費用與快線相近，但時間穩定性較差，需承擔道路壅塞風險。",
+                events: [
+                    { id: "d3-e1", time: "09:00", location: "城景國際 The Cityview（油麻地）", category: "hotel", note: "【預計時間：09:00–11:00】\n【備註：11 人辦理退房。將 3 件 28 吋行李寄存於飯店，輕裝出門。】", coords: [22.3139, 114.1717] },
+                    { id: "d3-e2", time: "11:30", location: "金華冰廳", category: "food", note: "太子\n特色：菠蘿油酥脆、厚牛油、人氣老冰廳\n地址：太子弼街 47 號\n【預計時間：11:30–12:30】\n【交通預算：港鐵油麻地至太子（搭乘荃灣線或觀塘線直達，無需轉乘）每人 HK$5.0】\n【備註：營業時間 06:30–23:30。】", coords: [22.3224, 114.1697] },
+                    { id: "d3-e3", time: "12:45", location: "媽咪雞蛋仔（正宗總店）", category: "food", note: "旺角\n特色：米其林推薦街頭小吃、原味/朱古力雞蛋仔\n地址：旺角豉油街 33 號地下 A 號舖\n【預計時間：12:45–13:15】\n【交通預算：從太子步行向南，約 10-15 分鐘，免費】\n【備註：現點現做需排隊。週日營業時段建議出發前再次確認。由於距下一站極近，建議派 2-3 人排隊買雞蛋仔，其餘人直接先前往龍豐（家樂坊店）採買，發揮大團分工優勢。】", coords: [22.3195, 114.1708] },
+                    { id: "d3-e4", time: "13:30", location: "龍豐（家樂坊店）", category: "shopping", note: "旺角\n特色：藥妝伴手禮\n地址：旺角登打士街 56 號（家樂坊）\n【預計時間：13:30–14:30】\n【交通預算：從豉油街往南步行 1 個路口即達，免費】\n【備註：離港前最後採買，控制體積以利打包。】", coords: [22.3179, 114.1705] },
+                    { id: "d3-e5", time: "14:45", location: "城景國際 The Cityview（油麻地）", category: "hotel", note: "【預計時間：14:45–17:00】\n【交通預算：沿彌敦道/窩打老道向南步行回飯店，免費】\n【備註：領取行李、戰利品裝箱。17:00 準時於大廳集合。】", coords: [22.3139, 114.1717] },
+                    { id: "d3-e6", time: "17:00", location: "香港機場｜主力方案：機場快線（經九龍站）", category: "transport", note: "【交通方式】：城景國際（窩打老道23號）搭乘 3 台紅色Taxi至九龍站 → 轉機場快線往香港國際機場\n【建議集合叫車時間：17:00（建議提前使用 HKTaxi 或 Uber APP 預約 3 台車） / 上車時限：17:10 前】", coords: [22.3047, 114.1616] },
+                    { id: "d3-e7", time: "18:00", location: "香港國際機場", category: "flight", note: "【預計抵達機場：約 18:00–18:10】\n【費用】：紅色Taxi接駁＋機快團體票（拆買 4+4+3 人），含的士合計人均約 HK$79–81\n【備註】：正常狀況可於起飛前 2 小時以上抵達，辦理華航 CI936 報到及安檢；勿拖延。", coords: [22.3080, 113.9185] },
+                    { id: "d3-e8", time: "20:40", location: "香港 → 高雄｜CI936", category: "flight", note: "【回程航班】\n香港 → 高雄｜CI936｜20:40 HKG - 22:10 KHH", coords: [22.3080, 113.9185] }
+                ]
+            }
+        ];
+
+        createApp({
+            setup() {
+                const showNotebook = ref(false);
+                const showSync = ref(false);
+                const showRates = ref(false);
+                const userNotes = ref("");
+                const saveStatus = ref("Ready");
+                const currentDayIndex = ref(0);
+                const activeEventId = ref(null);
+                const mapError = ref(false);
+                const initLoading = ref(false);
+                const ratesLoading = ref(false);
+                const rateDirection = ref(localStorage.getItem('travelguide_rate_direction') || 'hkd_to_twd');
+                const exchangeRates = ref({
+                    hkdToTwd: Number(localStorage.getItem('travelguide_hkd_to_twd')) || 4.12,
+                    usdToTwd: Number(localStorage.getItem('travelguide_usd_to_twd')) || 32.5
+                });
+                const rateUpdatedAt = ref(localStorage.getItem('travelguide_rate_updated_at') || '');
+                const hkdInput = ref('1000');
+                const twdInput = ref('');
+                const lastRateInput = ref('hkd');
+
+                const activeTripId = ref(localStorage.getItem('activeTripId') || 'HONGKONG_2026');
+                const currentTripTitle = ref("Hong Kong Travel Guide");
+                const countrySetting = ref("HK");
+                const tripMeta = ref(clone(DEFAULT_TRIP_META));
+                const schedule = ref(clone(DEFAULT_SCHEDULE));
+
+                const timelineContainerRef = ref(null);
+                const dayRefs = ref({});
+                const openNoteBtn = ref(null);
+                const noteTextarea = ref(null);
+                const closeNoteBtn = ref(null);
+
+                let map = null;
+                let markersMap = new Map();
+                let resizeObserver = null;
+                let resizeRaf = 0;
+
+                const currentTripId = computed(() => activeTripId.value);
+                const currentTripDisplayName = computed(() => {
+                    const raw = currentTripId.value?.split('_')[0] || 'HongKong';
+                    return raw === 'HONGKONG' ? 'HONG KONG' : raw;
+                });
+                const currentDay = computed(() => schedule.value[currentDayIndex.value] || { date: '', title: '', events: [] });
+                const displayEvents = computed(() => currentDay.value.events || []);
+                const rateDirectionLabel = computed(() => rateDirection.value === 'hkd_to_twd' ? 'HKD → TWD' : 'TWD → HKD');
+                const displayHkdRate = computed(() => {
+                    const rate = exchangeRates.value.hkdToTwd || 0;
+                    if (!rate) return '--';
+                    return rateDirection.value === 'hkd_to_twd'
+                        ? rate.toFixed(4)
+                        : (1 / rate).toFixed(3);
+                });
+                const displayUsdRate = computed(() => {
+                    const rate = exchangeRates.value.usdToTwd || 0;
+                    return rate ? rate.toFixed(2) : '--';
+                });
+                const rateHintText = computed(() => {
+                    const rate = exchangeRates.value.hkdToTwd || 0;
+                    if (!rate) return '匯率資料尚未更新';
+                    return rateDirection.value === 'hkd_to_twd'
+                        ? `1 HKD ≈ ${rate.toFixed(4)} TWD`
+                        : `1 TWD ≈ ${(1 / rate).toFixed(3)} HKD`;
+                });
+                const rateUpdatedLabel = computed(() => rateUpdatedAt.value || '尚未更新');
+                const mapLegendItems = computed(() => {
+                    const items = {};
+                    Object.values(CATEGORY_CONFIG).forEach((c) => {
+                        if (c.label !== 'Other') items[c.label] = c;
+                    });
+                    return items;
+                });
+
+                const escapeHtml = (text) => {
+                    if (typeof text !== 'string') return text;
+                    const map = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' };
+                    return text.replace(/[&<>"']/g, (m) => map[m]);
+                };
+
+                const debounce = (fn, delay) => {
+                    let timeoutId;
+                    return (...args) => {
+                        clearTimeout(timeoutId);
+                        timeoutId = setTimeout(() => fn(...args), delay);
+                    };
+                };
+
+                const saveNotes = debounce(() => {
+                    saveStatus.value = "Saving...";
+                    try {
+                        localStorage.setItem(`${activeTripId.value}_data`, JSON.stringify({
+                            notes: userNotes.value,
+                            schedule: schedule.value,
+                            tripMeta: tripMeta.value,
+                            meta: {
+                                title: currentTripTitle.value,
+                                country: countrySetting.value
+                            }
+                        }));
+                        localStorage.setItem('activeTripId', activeTripId.value);
+                        saveStatus.value = "Saved";
+                        setTimeout(() => {
+                            if (saveStatus.value === 'Saved') saveStatus.value = 'Ready';
+                        }, 1800);
+                    } catch (error) {
+                        console.error('Save failed', error);
+                        saveStatus.value = 'Error';
+                    }
+                }, 600);
+
+                const syncDefaultTripSchedule = (existingData = null) => {
+                    if (activeTripId.value !== 'HONGKONG_2026') return;
+                    const nextData = existingData || {};
+                    localStorage.setItem(`${activeTripId.value}_data`, JSON.stringify({
+                        notes: nextData.notes || "",
+                        schedule: clone(DEFAULT_SCHEDULE),
+                        tripMeta: clone(DEFAULT_TRIP_META),
+                        meta: {
+                            title: "Hong Kong Travel Guide",
+                            country: 'HK'
+                        }
+                    }));
+                };
+
+                const fallbackCopy = (text) => {
+                    try {
+                        const textArea = document.createElement("textarea");
+                        textArea.value = text;
+                        textArea.style.position = "fixed";
+                        textArea.style.opacity = "0";
+                        document.body.appendChild(textArea);
+                        textArea.focus();
+                        textArea.select();
+                        document.execCommand('copy');
+                        document.body.removeChild(textArea);
+                    } catch (err) {
+                        console.warn('Copy failed', err);
+                    }
+                };
+
+                const copyText = (text) => {
+                    if (!text) return;
+                    if (navigator.clipboard?.writeText) {
+                        navigator.clipboard.writeText(text).catch(() => fallbackCopy(text));
+                    } else {
+                        fallbackCopy(text);
+                    }
+                };
+
+                const formatNote = (note) => {
+                    if (!note) return '';
+                    let processed = escapeHtml(note);
+                    processed = processed.replace(REGEX_NEWLINE, '<br>');
+                    processed = processed.replace(REGEX_KEYWORDS, '<span class="font-bold text-typo-title bg-yellow-100 px-1 rounded">$1</span>');
+                    processed = processed.replace(/([0-9,]+)\s*(港幣|HKD|韓元|元|KRW)/g, '<span class="font-mono font-bold text-s-green">$1 $2</span>');
+                    processed = processed.replace(/([0-9]{2}:[0-9]{2})/g, '<span class="font-mono font-bold text-typo-title bg-gray-100 px-1 rounded">$1</span>');
+                    return processed;
+                };
+                const formatNoticeInline = (line) => {
+                    let processed = escapeHtml(line || '');
+                    processed = processed.replace(REGEX_KEYWORDS, '<span class="font-bold text-typo-title bg-yellow-100 px-1 rounded">$1</span>');
+                    processed = processed.replace(/([0-9,]+)\s*(港幣|HKD|韓元|元|KRW)/g, '<span class="font-mono font-bold text-s-green">$1 $2</span>');
+                    processed = processed.replace(/([0-9]{2}:[0-9]{2})/g, '<span class="font-mono font-bold text-typo-title bg-gray-100 px-1 rounded">$1</span>');
+                    return processed;
+                };
+                const formatDayNotice = (note) => {
+                    if (!note) return '';
+                    const lines = String(note).split('\n');
+                    const sections = [];
+                    let current = { title: '', lines: [] };
+                    const pushCurrent = () => {
+                        if (current.title || current.lines.length) sections.push(current);
+                        current = { title: '', lines: [] };
+                    };
+
+                    lines.forEach((rawLine) => {
+                        const line = rawLine.trim();
+                        if (!line) return;
+                        if (/^=+$/.test(line) || /^[-_]{4,}$/.test(line)) {
+                            pushCurrent();
+                            return;
+                        }
+                        if (/^=+.*[^=].*=+$/.test(line)) {
+                            pushCurrent();
+                            current.title = line.replace(/^=+/, '').replace(/=+$/, '').trim();
+                            return;
+                        }
+                        current.lines.push(line);
+                    });
+                    pushCurrent();
+
+                    return sections.map((section) => {
+                        const titleHtml = section.title
+                            ? `<div class="notice-section-title">${formatNoticeInline(section.title)}</div>`
+                            : '';
+                        const bodyHtml = section.lines.map((line) => {
+                            if (/^▼/.test(line)) {
+                                return `<div class="notice-line notice-decision-line">${formatNoticeInline(line)}</div>`;
+                            }
+                            if (/^[*＊]/.test(line)) {
+                                return `<div class="notice-line">${formatNoticeInline(line)}</div>`;
+                            }
+                            const scheduleMatch = line.match(/^([0-9]{1,2}:[0-9]{2})\s*｜\s*(.+)$/);
+                            if (scheduleMatch) {
+                                return `<div class="notice-line notice-schedule-line"><div class="notice-schedule-time">${scheduleMatch[1]}</div><div>${formatNoticeInline(scheduleMatch[2])}</div></div>`;
+                            }
+                            return `<div class="notice-line">${formatNoticeInline(line)}</div>`;
+                        }).join('');
+                        return `<div class="notice-section-card">${titleHtml}${bodyHtml}</div>`;
+                    }).join('<div class="notice-divider-line"></div>');
+                };
+
+                const getDotColor = (cat) => (CATEGORY_CONFIG[cat] || CATEGORY_CONFIG.default).icon;
+                const getCategoryBadge = (cat) => (CATEGORY_CONFIG[cat] || CATEGORY_CONFIG.default).icon;
+                const getTagStyle = (tag) => {
+                    if (tag === '死線' || tag === '風險') return 'bg-s-alert/20 text-s-alert';
+                    if (tag === '關鍵') return 'bg-s-warn/20 text-s-warn';
+                    if (tag === '現金') return 'bg-s-green/20 text-s-green';
+                    return 'bg-m-border text-m-sub';
+                };
+                const extractCrowdBadge = (title) => {
+                    const match = String(title || '').match(/(👥\s*.+)$/);
+                    return match ? match[1] : '';
+                };
+                const cleanDayTitle = (title) => String(title || '').replace(/\s*👥\s*.+$/, '').trim();
+
+                const getCleanQuery = (rawLocation) => {
+                    if (!rawLocation) return "";
+                    let temp = rawLocation;
+                    if (temp.includes('➔')) temp = temp.split('➔').pop().trim();
+                    temp = temp.replace(/^(交通|Transport|午餐|Lunch|晚餐|Dinner|午茶|Tea|住宿|Hotel)[：:]\s*/i, '');
+                    temp = temp.replace(/\s*\((計程車|Taxi|地鐵|Subway|公車|Bus|步行|Walk|機台|Kiosk|外帶|Takeout|Take-out|25分鐘|.*分鐘).*?\)/gi, '');
+                    temp = temp.replace(/[【】]/g, ' ');
+                    return temp.trim();
+                };
+
+                window.appOpenMap = (query) => {
+                    const clean = getCleanQuery(query);
+                    const url = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(clean)}`;
+                    const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+                    if (isStandalone) {
+                        window.location.href = url;
+                        return;
+                    }
+                    window.open(url, '_blank', 'noopener');
+                };
+
+                const openMapService = (event) => {
+                    let query = "";
+                    if (event.map_term) query = event.map_term;
+                    else if (event.location) query = getCleanQuery(event.location);
+                    if (query) window.appOpenMap(query);
+                };
+
+                const isAirportEvent = (event) => {
+                    const text = `${event?.location || ''} ${event?.note || ''}`;
+                    return /香港機場|香港國際機場|HKG|Airport|機場/i.test(text);
+                };
+
+                const getBoundsMarkers = () => {
+                    const events = displayEvents.value || [];
+                    const preferredEventIds = events
+                        .filter((event) => event.coords && !isAirportEvent(event))
+                        .map((event) => event.id);
+
+                    const fallbackEventIds = events
+                        .filter((event) => event.coords)
+                        .map((event) => event.id);
+
+                    const targetIds = preferredEventIds.length > 0 ? preferredEventIds : fallbackEventIds;
+                    return targetIds
+                        .map((id) => markersMap.get(id))
+                        .filter(Boolean);
+                };
+
+                const fitBounds = () => {
+                    const targetMarkers = getBoundsMarkers();
+                    if (targetMarkers.length > 0 && map) {
+                        const group = L.featureGroup(targetMarkers);
+                        const isMobile = window.innerWidth < 768;
+                        const paddingBottom = isMobile ? 20 : 50;
+                        map.fitBounds(group.getBounds(), {
+                            paddingTopLeft: [50, 50],
+                            paddingBottomRight: [50, paddingBottom],
+                            maxZoom: 14,
+                            animate: true
+                        });
+                    }
+                };
+
+                const renderMarkers = () => {
+                    if (!map) return;
+                    markersMap.forEach((marker) => {
+                        marker.off('click');
+                        map.removeLayer(marker);
+                    });
+                    markersMap.clear();
+                    const events = displayEvents.value;
+                    if (!events) return;
+                    events.forEach((event) => {
+                        if (event.coords) {
+                            const config = CATEGORY_CONFIG[event.category] || CATEGORY_CONFIG.default;
+                            const iconHtml = `<div class="custom-marker-pin" style="background-color: ${config.markerColor};"><div class="marker-icon-inner"></div></div>`;
+                            const icon = L.divIcon({ className: 'custom-marker', html: iconHtml, iconSize: [32, 32], iconAnchor: [16, 32], popupAnchor: [0, -36] });
+                            const marker = L.marker(event.coords, { icon }).addTo(map);
+                            marker.eventId = event.id;
+                            marker.bindPopup(`
+                                <div class="font-sans p-1 min-w-[120px]">
+                                    <div class="text-[9px] uppercase font-bold text-gray-400 mb-1 tracking-widest">${escapeHtml(event.category)}</div>
+                                    <div class="font-bold text-sm leading-tight text-[#2F2F2D]">${escapeHtml(event.location)}</div>
+                                </div>
+                            `, { closeButton: false, className: 'rounded-xl shadow-lg border-none', offset: [0, -5] });
+                            marker.on('click', () => focusEvent(event.id));
+                            markersMap.set(event.id, marker);
+                        }
+                    });
+                    fitBounds();
+                };
+
+                let retryCount = 0;
+                let tileErrorTimestamps = [];
+
+                const persistRates = () => {
+                    localStorage.setItem('travelguide_hkd_to_twd', String(exchangeRates.value.hkdToTwd || ''));
+                    localStorage.setItem('travelguide_usd_to_twd', String(exchangeRates.value.usdToTwd || ''));
+                    localStorage.setItem('travelguide_rate_updated_at', rateUpdatedAt.value || '');
+                };
+
+                const formatConvertedValue = (value) => {
+                    if (!Number.isFinite(value)) return '';
+                    if (Math.abs(value) >= 1000) return String(Math.round(value));
+                    return value.toFixed(2).replace(/\.?0+$/, '');
+                };
+
+                const handleHkdInput = () => {
+                    const rate = exchangeRates.value.hkdToTwd || 0;
+                    const value = Number(hkdInput.value);
+                    if (!hkdInput.value || !Number.isFinite(value) || !rate) {
+                        twdInput.value = '';
+                        return;
+                    }
+                    twdInput.value = formatConvertedValue(value * rate);
+                };
+
+                const handleTwdInput = () => {
+                    const rate = exchangeRates.value.hkdToTwd || 0;
+                    const value = Number(twdInput.value);
+                    if (!twdInput.value || !Number.isFinite(value) || !rate) {
+                        hkdInput.value = '';
+                        return;
+                    }
+                    hkdInput.value = formatConvertedValue(value / rate);
+                };
+
+                const toggleRateDirection = () => {
+                    rateDirection.value = rateDirection.value === 'hkd_to_twd' ? 'twd_to_hkd' : 'hkd_to_twd';
+                    localStorage.setItem('travelguide_rate_direction', rateDirection.value);
+                };
+
+                const refreshRates = async () => {
+                    ratesLoading.value = true;
+                    try {
+                        const response = await fetch('https://open.er-api.com/v6/latest/USD');
+                        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                        const data = await response.json();
+                        if (!data?.rates?.TWD || !data?.rates?.HKD) throw new Error('Invalid rate payload');
+                        exchangeRates.value = {
+                            usdToTwd: Number(data.rates.TWD),
+                            hkdToTwd: Number(data.rates.TWD) / Number(data.rates.HKD)
+                        };
+                        rateUpdatedAt.value = new Date().toLocaleTimeString('zh-TW', {
+                            hour: '2-digit',
+                            minute: '2-digit',
+                            hour12: false
+                        });
+                        persistRates();
+                    } catch (error) {
+                        console.warn('Rate refresh failed', error);
+                    } finally {
+                        ratesLoading.value = false;
+                    }
+                };
+
+                const initMap = () => {
+                    if (typeof L === 'undefined') {
+                        if (retryCount < 20) {
+                            retryCount += 1;
+                            setTimeout(initMap, 500);
+                        } else {
+                            mapError.value = true;
+                        }
+                        return;
+                    }
+                    if (map) return;
+                    const mapDiv = document.getElementById('map');
+                    if (!mapDiv) {
+                        setTimeout(initMap, 300);
+                        return;
+                    }
+                    try {
+                        map = L.map('map', { zoomControl: false, zoomAnimation: true, fadeAnimation: true }).setView([22.3193, 114.1694], 12);
+                        const tileLayer = L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
+                            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>',
+                            maxZoom: 20,
+                            subdomains: 'abcd'
+                        }).addTo(map);
+                        tileLayer.on('tileerror', () => {
+                            const now = Date.now();
+                            tileErrorTimestamps = tileErrorTimestamps.filter((t) => now - t < 15000);
+                            tileErrorTimestamps.push(now);
+                            if (tileErrorTimestamps.length >= 20) mapError.value = true;
+                        });
+                        tileLayer.on('load', () => { tileErrorTimestamps = []; });
+                        renderMarkers();
+                        resizeObserver = new ResizeObserver(() => {
+                            if (resizeRaf) cancelAnimationFrame(resizeRaf);
+                            resizeRaf = requestAnimationFrame(() => { if (map) map.invalidateSize(); });
+                        });
+                        resizeObserver.observe(mapDiv);
+                    } catch (error) {
+                        console.error("Map init error:", error);
+                        mapError.value = true;
+                    }
+                };
+
+                const retryMap = () => {
+                    mapError.value = false;
+                    retryCount = 0;
+                    if (map) {
+                        map.remove();
+                        map = null;
+                        markersMap.clear();
+                    }
+                    nextTick(() => initMap());
+                };
+
+                const selectDay = (index) => {
+                    currentDayIndex.value = index;
+                    activeEventId.value = null;
+                    if (timelineContainerRef.value) timelineContainerRef.value.scrollTop = 0;
+                    nextTick(() => {
+                        const btn = dayRefs.value[index];
+                        if (btn) btn.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+                        renderMarkers();
+                    });
+                };
+
+                const focusEvent = (id) => {
+                    activeEventId.value = id;
+                    const event = displayEvents.value.find((item) => item.id === id);
+                    if (map) {
+                        markersMap.forEach((marker, markerId) => {
+                            const icon = marker.getElement();
+                            if (!icon) return;
+                            if (event && event.coords && markerId === id) {
+                                icon.classList.add('active');
+                                marker.openPopup();
+                            } else {
+                                icon.classList.remove('active');
+                                marker.closePopup();
+                            }
+                        });
+                    }
+                    if (event && event.coords && map) {
+                        map.flyTo(event.coords, 16, { animate: true, duration: 1.2, easeLinearity: 0.25 });
+                    }
+                    nextTick(() => {
+                        const el = document.getElementById('event-' + id);
+                        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    });
+                };
+
+                const openMealMap = (type) => {
+                    const day = currentDay.value;
+                    const name = day[type];
+                    const id = day[type + 'Id'];
+                    if (!name || name.includes('_______')) return;
+                    const blocklist = ['機上', '自理', '外送', '泡麵', '超商', '機場'];
+                    if (!id && blocklist.some((keyword) => name.includes(keyword))) return;
+                    if (id) {
+                        focusEvent(id);
+                        return;
+                    }
+                    window.appOpenMap(name);
+                };
+
+                const openNotebook = () => {
+                    showNotebook.value = true;
+                    nextTick(() => {
+                        if (noteTextarea.value) noteTextarea.value.focus();
+                    });
+                };
+
+                const closeNotebook = () => {
+                    showNotebook.value = false;
+                    nextTick(() => {
+                        if (openNoteBtn.value) openNoteBtn.value.focus();
+                    });
+                };
+
+                const trapFocus = (e) => {
+                    if (!showNotebook.value) return;
+                    const focusable = [noteTextarea.value, closeNoteBtn.value].filter(Boolean);
+                    const first = focusable[0];
+                    const last = focusable[focusable.length - 1];
+                    if (e.shiftKey) {
+                        if (document.activeElement === first) {
+                            last.focus();
+                            e.preventDefault();
+                        }
+                    } else if (document.activeElement === last) {
+                        first.focus();
+                        e.preventDefault();
+                    }
+                };
+
+                const handleGlobalKeydown = (e) => {
+                    if (e.key === 'Escape') {
+                        if (showNotebook.value) closeNotebook();
+                        if (showSync.value) showSync.value = false;
+                    }
+                };
+
+                const resetMap = () => {
+                    if (map) {
+                        if (markersMap.size > 0) fitBounds();
+                        else map.flyTo([22.3193, 114.1694], 12, { animate: true, duration: 1 });
+                        markersMap.forEach((marker) => {
+                            const icon = marker.getElement();
+                            if (icon) icon.classList.remove('active');
+                            marker.closePopup();
+                        });
+                        activeEventId.value = null;
+                    }
+                };
+
+                const validateSchedule = () => {
+                    schedule.value.forEach((day) => {
+                        ['lunch', 'tea', 'dinner'].forEach((type) => {
+                            const idKey = type + 'Id';
+                            const eventId = day[idKey];
+                            if (eventId) {
+                                const event = day.events.find((item) => item.id === eventId);
+                                if (!event || !['food', 'shopping', 'activity', 'hotel', 'flight', 'transport'].includes(event.category)) {
+                                    day[idKey] = null;
+                                }
+                            }
+                        });
+                    });
+                };
+
+                onMounted(() => {
+                    try {
+                        if ('serviceWorker' in navigator) {
+                            navigator.serviceWorker.getRegistrations().then((registrations) => {
+                                registrations.forEach((registration) => registration.unregister());
+                            }).catch((err) => {
+                                console.warn('Service worker unregister failed', err);
+                            });
+                        }
+                        const savedData = localStorage.getItem(`${activeTripId.value}_data`) || localStorage.getItem('hongkong2026_data');
+                        if (savedData) {
+                            const parsed = JSON.parse(savedData);
+                            syncDefaultTripSchedule(parsed);
+                            userNotes.value = parsed.notes || "";
+                            schedule.value = clone(DEFAULT_SCHEDULE);
+                            tripMeta.value = clone(DEFAULT_TRIP_META);
+                            currentTripTitle.value = "Hong Kong Travel Guide";
+                            countrySetting.value = 'HK';
+                        } else if (activeTripId.value === 'HONGKONG_2026') {
+                            syncDefaultTripSchedule();
+                            schedule.value = clone(DEFAULT_SCHEDULE);
+                            tripMeta.value = clone(DEFAULT_TRIP_META);
+                        }
+                        validateSchedule();
+                        handleHkdInput();
+                        refreshRates();
+                        const checkMap = () => {
+                            if (document.getElementById('map')) initMap();
+                            else setTimeout(checkMap, 100);
+                        };
+                        nextTick(checkMap);
+                        window.addEventListener('keydown', handleGlobalKeydown);
+                    } catch (error) {
+                        console.error("App mount failed:", error);
+                    }
+                });
+
+                onUnmounted(() => {
+                    if (map) {
+                        map.remove();
+                        map = null;
+                    }
+                    if (resizeObserver) {
+                        resizeObserver.disconnect();
+                        resizeObserver = null;
+                    }
+                    if (resizeRaf) cancelAnimationFrame(resizeRaf);
+                    window.removeEventListener('keydown', handleGlobalKeydown);
+                });
+
+                return {
+                    schedule,
+                    currentDay,
+                    currentDayIndex,
+                    activeEventId,
+                    showNotebook,
+                    showSync,
+                    showRates,
+                    userNotes,
+                    saveStatus,
+                    displayEvents,
+                    mapError,
+                    timelineContainerRef,
+                    dayRefs,
+                    mapLegendItems,
+                    openNoteBtn,
+                    noteTextarea,
+                    closeNoteBtn,
+                    currentTripId,
+                    currentTripDisplayName,
+                    currentTripTitle,
+                    activeTripId,
+                    countrySetting,
+                    tripMeta,
+                    initLoading,
+                    ratesLoading,
+                    hkdInput,
+                    twdInput,
+                    lastRateInput,
+                    rateDirectionLabel,
+                    displayHkdRate,
+                    displayUsdRate,
+                    rateHintText,
+                    rateUpdatedLabel,
+                    selectDay,
+                    focusEvent,
+                    openNotebook,
+                    closeNotebook,
+                    saveNotes,
+                    resetMap,
+                    retryMap,
+                    copyText,
+                    getDotColor,
+                    getCategoryBadge,
+                    getTagStyle,
+                    extractCrowdBadge,
+                    cleanDayTitle,
+                    formatNote,
+                    formatDayNotice,
+                    trapFocus,
+                    openMapService,
+                    openMealMap,
+                    handleHkdInput,
+                    handleTwdInput,
+                    toggleRateDirection,
+                    refreshRates,
+                    validateSchedule
+                };
+            }
+        }).mount('#app');
+    </script>
+</body>
+</html>

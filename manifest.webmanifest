@@ -1,0 +1,17 @@
+{
+  "name": "Hong Kong 2026",
+  "short_name": "HK 2026",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#ECEDEA",
+  "theme_color": "#ECEDEA",
+  "lang": "zh-TW",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
